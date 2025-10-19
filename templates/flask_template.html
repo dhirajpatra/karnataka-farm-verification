@@ -1,0 +1,740 @@
+<!-- This file should be saved as templates/index.html in your Flask project -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karnataka Coffee Farm Verification - EU Deforestation Compliance</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            color: #2c5530;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .region-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        select, input {
+            padding: 0.5rem;
+            border: 1px solid #d2d2d7;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 2rem;
+        }
+
+        .map-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .map-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #f0f0f5;
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            gap: 1rem;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #007AFF;
+        }
+
+        .map-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .layer-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .layer-toggle input[type="radio"] {
+            width: auto;
+        }
+
+        #map {
+            height: 500px;
+            width: 100%;
+        }
+
+        .map-controls {
+            padding: 1rem;
+            border-top: 1px solid #f0f0f5;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary {
+            background: #f0f0f5;
+            color: #1d1d1f;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e5;
+        }
+
+        .btn-primary {
+            background: #007AFF;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056CC;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .info-card h3 {
+            margin-bottom: 1rem;
+            color: #2c5530;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f5;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .verification-status {
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .verification-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .verification-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .verification-pending {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+
+        .status-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007AFF;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .close {
+            color: #999;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            
+            .region-selector {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Karnataka Coffee Farm Verification</h1>
+        <div class="region-selector">
+            <label>Region:</label>
+            <select id="regionSelect">
+                <option value="">Select Region</option>
+                <option value="kodagu">Kodagu</option>
+                <option value="chikkamagaluru">Chikkamagaluru</option>
+                <option value="hassan">Hassan</option>
+            </select>
+            <label>Farm ID:</label>
+            <input type="text" id="farmIdInput" placeholder="Enter Farm ID" value="FARM001">
+            <button class="btn btn-primary" onclick="loadFarm()">Load Farm</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="map-section">
+            <div class="map-header">
+                <button class="back-btn">←</button>
+                <div class="map-title">Farm Verification</div>
+                <div class="view-controls">
+                    <div class="layer-toggle">
+                        <input type="radio" name="layer" value="2020" id="layer2020">
+                        <label for="layer2020">2020 Layer</label>
+                    </div>
+                    <div class="layer-toggle">
+                        <input type="radio" name="layer" value="current" id="layerCurrent" checked>
+                        <label for="layerCurrent">Current</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="map"></div>
+            
+            <div class="map-controls">
+                <button class="btn btn-secondary" onclick="switchView()">Switch View</button>
+                <button class="btn btn-secondary" onclick="splitView()">Split View</button>
+                <button class="btn btn-primary" onclick="startVerification()">Verify Farm</button>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="info-card">
+                <h3>Farm Information</h3>
+                <div id="farmInfo">
+                    <div class="info-row">
+                        <span class="info-label">Farm ID:</span>
+                        <span id="farmId">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Owner:</span>
+                        <span id="farmOwner">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Region:</span>
+                        <span id="farmRegion">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Area:</span>
+                        <span id="farmArea">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Crop:</span>
+                        <span id="farmCrop">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="verificationStatus" class="verification-status verification-pending">
+                <div class="status-icon">🔍</div>
+                <div>Verification Pending</div>
+                <div style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8">
+                    Click "Verify Farm" to check compliance
+                </div>
+            </div>
+
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <div>Analyzing satellite imagery...</div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-success" onclick="saveVerification()" id="saveBtn" disabled>Save Verification</button>
+                <button class="btn btn-primary" onclick="generateReport()" id="reportBtn" disabled>Generate Report</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Verification Report Generated</h2>
+            <p id="reportMessage"></p>
+            <div style="margin-top: 2rem;">
+                <button class="btn btn-primary" onclick="downloadPDF()">Download PDF Report</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+    
+    <script>
+        // Global variables
+        let map;
+        let currentFarm = null;
+        let farmPolygon = null;
+        let currentLayer = 'current';
+        let verificationResult = null;
+        let reportId = null;
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([13.0, 75.5], 10);
+            
+            // Base layers
+            const currentLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            });
+            
+            const satellite2020 = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '© Esri'
+            });
+            
+            currentLayer.addTo(map);
+            
+            // Layer control
+            document.querySelectorAll('input[name="layer"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.value === '2020') {
+                        map.removeLayer(currentLayer);
+                        satellite2020.addTo(map);
+                    } else {
+                        map.removeLayer(satellite2020);
+                        currentLayer.addTo(map);
+                    }
+                });
+            });
+            
+            // Drawing controls
+            const drawControl = new L.Control.Draw({
+                edit: {
+                    featureGroup: new L.FeatureGroup(),
+                },
+                draw: {
+                    polygon: true,
+                    rectangle: false,
+                    circle: false,
+                    circlemarker: false,
+                    marker: false,
+                    polyline: false
+                }
+            });
+            
+            map.addControl(drawControl);
+            
+            // Draw event handlers
+            map.on(L.Draw.Event.CREATED, function(e) {
+                const layer = e.layer;
+                if (farmPolygon) {
+                    map.removeLayer(farmPolygon);
+                }
+                farmPolygon = layer;
+                map.addLayer(layer);
+                
+                // Update farm polygon data
+                if (currentFarm) {
+                    const coords = layer.getLatLngs()[0].map(ll => [ll.lng, ll.lat]);
+                    updateFarmPolygon(currentFarm.id, coords);
+                }
+            });
+        }
+
+        // Load farm data
+        async function loadFarm() {
+            const farmId = document.getElementById('farmIdInput').value.trim();
+            const region = document.getElementById('regionSelect').value;
+            
+            if (!farmId) {
+                alert('Please enter a Farm ID');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/farm/${farmId}`);
+                const farm = await response.json();
+                
+                currentFarm = farm;
+                updateFarmInfo(farm);
+                displayFarmOnMap(farm);
+                resetVerificationStatus();
+                
+            } catch (error) {
+                console.error('Error loading farm:', error);
+                alert('Error loading farm data');
+            }
+        }
+
+        // Update farm information display
+        function updateFarmInfo(farm) {
+            document.getElementById('farmId').textContent = farm.id;
+            document.getElementById('farmOwner').textContent = farm.owner;
+            document.getElementById('farmRegion').textContent = farm.region.charAt(0).toUpperCase() + farm.region.slice(1);
+            document.getElementById('farmArea').textContent = farm.area + ' hectares';
+            document.getElementById('farmCrop').textContent = farm.crop;
+        }
+
+        // Display farm polygon on map
+        function displayFarmOnMap(farm) {
+            if (farm.polygon && farm.polygon.length > 0) {
+                // Remove existing polygon
+                if (farmPolygon) {
+                    map.removeLayer(farmPolygon);
+                }
+                
+                // Convert coordinates and create polygon
+                const latlngs = farm.polygon.map(coord => [coord[1], coord[0]]);
+                farmPolygon = L.polygon(latlngs, {
+                    color: '#28a745',
+                    weight: 3,
+                    fillOpacity: 0.1
+                });
+                
+                farmPolygon.addTo(map);
+                map.fitBounds(farmPolygon.getBounds(), { padding: [20, 20] });
+            }
+            
+            // Center map on region
+            if (farm.region && window.KARNATAKA_REGIONS && window.KARNATAKA_REGIONS[farm.region]) {
+                const region = window.KARNATAKA_REGIONS[farm.region];
+                map.setView(region.center, 12);
+            }
+        }
+
+        // Update farm polygon
+        async function updateFarmPolygon(farmId, coords) {
+            try {
+                await fetch(`/api/farm/${farmId}/polygon`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        polygon: coords,
+                        area: calculatePolygonArea(coords)
+                    })
+                });
+            } catch (error) {
+                console.error('Error updating polygon:', error);
+            }
+        }
+
+        // Calculate polygon area (simplified)
+        function calculatePolygonArea(coords) {
+            // Simplified area calculation - in reality would use proper geographic calculations
+            return Math.random() * 5 + 1; // Random area between 1-6 hectares for demo
+        }
+
+        // Start verification process
+        async function startVerification() {
+            if (!currentFarm) {
+                alert('Please load a farm first');
+                return;
+            }
+            
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('verificationStatus').style.display = 'none';
+            
+            try {
+                const response = await fetch(`/api/farm/${currentFarm.id}/verify`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({})
+                });
+                
+                verificationResult = await response.json();
+                reportId = verificationResult.report_id;
+                
+                setTimeout(() => {
+                    document.getElementById('loadingIndicator').style.display = 'none';
+                    showVerificationResult(verificationResult);
+                }, 2000); // Simulate processing time
+                
+            } catch (error) {
+                console.error('Error verifying farm:', error);
+                document.getElementById('loadingIndicator').style.display = 'none';
+                alert('Error during verification process');
+            }
+        }
+
+        // Show verification result
+        function showVerificationResult(result) {
+            const statusDiv = document.getElementById('verificationStatus');
+            statusDiv.style.display = 'block';
+            
+            if (result.forest_loss_detected) {
+                statusDiv.className = 'verification-status verification-warning';
+                statusDiv.innerHTML = `
+                    <div class="status-icon">⚠️</div>
+                    <div>Risk: Forest cover loss detected</div>
+                    <div style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8">
+                        Forest loss detected since Dec 2020
+                    </div>
+                `;
+            } else {
+                statusDiv.className = 'verification-status verification-success';
+                statusDiv.innerHTML = `
+                    <div class="status-icon">✅</div>
+                    <div>Verified: No forest loss detected</div>
+                    <div style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8">
+                        No forest loss detected since Dec 2020
+                    </div>
+                `;
+            }
+            
+            // Enable action buttons
+            document.getElementById('saveBtn').disabled = false;
+            document.getElementById('reportBtn').disabled = false;
+        }
+
+        // Reset verification status
+        function resetVerificationStatus() {
+            const statusDiv = document.getElementById('verificationStatus');
+            statusDiv.className = 'verification-status verification-pending';
+            statusDiv.innerHTML = `
+                <div class="status-icon">🔍</div>
+                <div>Verification Pending</div>
+                <div style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8">
+                    Click "Verify Farm" to check compliance
+                </div>
+            `;
+            
+            document.getElementById('saveBtn').disabled = true;
+            document.getElementById('reportBtn').disabled = true;
+            verificationResult = null;
+            reportId = null;
+        }
+
+        // Save verification
+        function saveVerification() {
+            if (!verificationResult) {
+                alert('Please complete verification first');
+                return;
+            }
+            
+            alert('Verification saved successfully!');
+        }
+
+        // Generate report
+        function generateReport() {
+            if (!verificationResult || !reportId) {
+                alert('Please complete verification first');
+                return;
+            }
+            
+            const statusText = verificationResult.forest_loss_detected ? 
+                'Non-compliant: Forest loss detected' : 
+                'Compliant: No forest loss detected';
+                
+            document.getElementById('reportMessage').textContent = `Report generated for Farm ${currentFarm.id}. Status: ${statusText}`;
+            document.getElementById('reportModal').style.display = 'block';
+        }
+
+        // Download PDF report
+        function downloadPDF() {
+            if (!reportId) {
+                alert('No report available');
+                return;
+            }
+            
+            window.open(`/api/report/${reportId}/pdf`, '_blank');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('reportModal').style.display = 'none';
+        }
+
+        // Switch view functionality
+        function switchView() {
+            const currentRadio = document.querySelector('input[name="layer"]:checked');
+            const otherRadio = document.querySelector(`input[name="layer"]:not(:checked)`);
+            
+            otherRadio.checked = true;
+            currentRadio.checked = false;
+            
+            // Trigger change event
+            otherRadio.dispatchEvent(new Event('change'));
+        }
+
+        // Split view functionality
+        function splitView() {
+            alert('Split view feature - would show side-by-side comparison of 2020 vs current imagery');
+            // In a full implementation, this would create a split-screen view
+        }
+
+        // Load regions data
+        async function loadRegions() {
+            try {
+                const response = await fetch('/api/regions');
+                const regions = await response.json();
+                window.KARNATAKA_REGIONS = regions;
+            } catch (error) {
+                console.error('Error loading regions:', error);
+            }
+        }
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            loadRegions();
+            
+            // Auto-load demo farm
+            setTimeout(() => {
+                loadFarm();
+            }, 1000);
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('reportModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Handle Enter key in farm ID input
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('farmIdInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    loadFarm();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
